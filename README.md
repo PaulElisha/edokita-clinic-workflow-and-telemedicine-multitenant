@@ -112,7 +112,7 @@ graph TB
 
 ## 🔐 Authentication & Authorization Flow
 
-### Two-Phase Registration
+### Two-Phase Registration & Affiliation
 
 ```mermaid
 sequenceDiagram

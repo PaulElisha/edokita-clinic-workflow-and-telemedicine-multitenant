@@ -85,8 +85,8 @@ export function buildPatientResource(
  ((resource.birthDate = birthDate),
   (resource.address = [
    {
-   use: "home",
-   line: input.street ? [input.street] : undefined,
+    use: "home",
+    line: input.street ? [input.street] : undefined,
     city: input.city,
     state: input.state,
     postalCode: input.postalCode,

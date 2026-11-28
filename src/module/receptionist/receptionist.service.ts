@@ -7,6 +7,7 @@ import {
  buildAppointmentResource,
  fetchPatientAppointments,
 } from "@module/receptionist/helper.ts";
+import { medplumService } from "@module/medplum/medplum.service.ts";
 import type { FhirAppointment, FhirPatient } from "@shared/types/fhir.ts";
 import type { ListResult, Result } from "@shared/types.ts";
 import asError from "@shared/error/as-error.ts";
@@ -111,8 +112,19 @@ export class ReceptionistService {
   ctx: MedplumContext,
  ): Promise<Result<FhirAppointment>> => {
   try {
+   // Link patient to clinic before creating appointment
+   if (ctx.organizationId) {
+    const [, linkErr] = await medplumService.linkPatientToClinic(
+     input.patientId,
+     ctx.organizationId,
+    );
+    if (linkErr) return [null, linkErr];
+   }
+
    const created = await ctx.client.createResource<FhirAppointment>(
-    buildAppointmentResource(input) as unknown as FhirAppointment,
+    ctx.withTenant(
+     buildAppointmentResource(input) as unknown as FhirAppointment,
+    ),
    );
    if (!created.id) {
     return [null, APIError.medplum("Medplum did not return an appointment id")];
@@ -129,9 +141,14 @@ export class ReceptionistService {
   ctx: MedplumContext,
  ): Promise<Result<FhirAppointment>> => {
   try {
+   const existing = await ctx.client.readResource("Appointment", id);
    const updated = await ctx.client.updateResource<FhirAppointment>({
     ...(buildAppointmentResource(input) as unknown as FhirAppointment),
     id,
+    meta: {
+     ...existing.meta,
+     accounts: existing.meta?.accounts,
+    },
    });
    return [updated, null];
   } catch (e) {
@@ -149,6 +166,10 @@ export class ReceptionistService {
     ...appointment,
     id,
     status: "cancelled",
+    meta: {
+     ...appointment.meta,
+     accounts: appointment.meta?.accounts,
+    },
    });
    return [updated, null];
   } catch (e) {
@@ -213,6 +234,10 @@ export class ReceptionistService {
     ...appointment,
     id: appointmentId,
     status: "arrived",
+    meta: {
+     ...appointment.meta,
+     accounts: appointment.meta?.accounts,
+    },
    });
    return [updated, null];
   } catch (e) {

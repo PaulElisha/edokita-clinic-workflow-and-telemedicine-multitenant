@@ -3,7 +3,11 @@ import asyncHandler from "@shared/util/async-handler.ts";
 import type { IdParam } from "@shared/schemas/params.ts";
 import type { MedplumRequest } from "@shared/http.ts";
 import type { Response } from "express";
-import { PatientService, type CreatePatientInput, type PatientListQuery } from "@module/patient/patient.service.ts";
+import {
+ PatientService,
+ type CreatePatientInput,
+ type PatientListQuery,
+} from "@module/patient/patient.service.ts";
 
 class PatientController {
  index = asyncHandler(
@@ -39,7 +43,11 @@ class PatientController {
    req: MedplumRequest<IdParam, unknown, CreatePatientInput>,
    res: Response,
   ) => {
-   const [data, err] = await PatientService.update(req.params.id, req.body, req.medplum);
+   const [data, err] = await PatientService.update(
+    req.params.id,
+    req.body,
+    req.medplum,
+   );
    if (err) throw err;
    res.json({ success: true, data });
   },

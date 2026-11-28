@@ -16,6 +16,8 @@ import {
  genderSchema,
  nameSchema,
 } from "@shared/schemas/common.ts";
+import { medplumService } from "@module/medplum/medplum.service.ts";
+import { resolveClinicOrganizationId } from "@module/medplum/tenant.ts";
 import type { FhirPatient } from "@shared/types/fhir.ts";
 import type { ListResult, Result } from "@shared/types.ts";
 import asError from "@shared/error/as-error.ts";
@@ -183,4 +185,19 @@ export class PatientService {
  };
 
  static age = (birthDate: string): number => calcAge(birthDate);
+
+ static enrollPatientToClinic = async (
+  patientId: string,
+  clinicId: string,
+ ): Promise<Result<void>> => {
+  try {
+   const organizationId = await resolveClinicOrganizationId(clinicId);
+   if (!organizationId) {
+    return [null, APIError.notFound("Clinic not found")];
+   }
+   return medplumService.linkPatientToClinic(patientId, organizationId);
+  } catch (e) {
+   return [null, asError(e, "enrollPatientToClinic")];
+  }
+ };
 }

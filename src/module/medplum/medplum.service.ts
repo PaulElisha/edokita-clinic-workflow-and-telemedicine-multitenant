@@ -1,9 +1,9 @@
 /** @format */
 
 import {
- isOperationOutcome,
- OperationOutcomeError,
- type InviteRequest,
+  isOperationOutcome,
+  OperationOutcomeError,
+  type InviteRequest,
 } from "@medplum/core";
 import type { ProjectMembership } from "@medplum/fhirtypes";
 import { Medplum } from "@/env.ts";
@@ -15,11 +15,11 @@ import asError from "@shared/error/as-error.ts";
 import type { FhirPatient, FhirPractitioner } from "@shared/types/fhir.ts";
 import type { Result } from "@shared/types.ts";
 import {
- inviteToMedplum,
- extractProfileId,
- normalizeGender,
- EMAIL_SYSTEM_CONST,
- NPI_SYSTEM_CONST,
+  inviteToMedplum,
+  extractProfileId,
+  normalizeGender,
+  EMAIL_SYSTEM_CONST,
+  NPI_SYSTEM_CONST,
 } from "@module/medplum/helper.ts";
 import { z } from "zod";
 
@@ -183,12 +183,51 @@ export class MedplumService {
     qualification,
    });
 
-   return [{ link: { practitionerId, membershipId: membership.id! } }, null];
-  } catch (e) {
-   if (isOperationOutcome(e)) throw new OperationOutcomeError(e);
-   return [null, asError(e, "provisionStaff")];
+return [{ link: { practitionerId, membershipId: membership.id! } }, null];
+   } catch (e) {
+    if (isOperationOutcome(e)) throw new OperationOutcomeError(e);
+    return [null, asError(e, "provisionStaff")];
+   }
   }
- }
+
+  async linkPatientToClinic(
+    patientId: string,
+    organizationId: string,
+  ): Promise<Result<void>> {
+    try {
+      const patient = await medplum.readResource("Patient", patientId);
+
+      const existingAccounts = patient.meta?.accounts ?? [];
+      const newAccountRef = `Organization/${organizationId}`;
+
+      if (existingAccounts.some((acc) => acc.reference === newAccountRef)) {
+        return [undefined, null];
+      }
+
+      // Build cumulative accounts list
+      const allAccounts = [...existingAccounts, { reference: newAccountRef }];
+
+      // Call $set-accounts via direct POST to FHIR endpoint
+      await medplum.post(
+        `/fhir/R4/Patient/${patientId}/$set-accounts`,
+        {
+          resourceType: "Parameters",
+          parameter: [
+            ...allAccounts.map((acc) => ({
+              name: "accounts",
+              valueReference: { reference: acc.reference },
+            })),
+            { name: "propagate", valueBoolean: false },
+          ],
+        },
+      );
+
+      return [undefined, null];
+    } catch (e) {
+      return [null, asError(e, "linkPatientToClinic")];
+    }
+  }
 }
 
-export default new MedplumService();
+export const medplumService = new MedplumService();
+export default medplumService;

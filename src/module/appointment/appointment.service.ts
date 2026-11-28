@@ -22,6 +22,7 @@ import {
   type AvailabilityQuery,
   type BookingInput,
 } from "@module/schedule/medplum-scheduling.service.ts";
+import { medplumService } from "@module/medplum/medplum.service.ts";
 import type { PublicUser } from "@module/user/helper.ts";
 import {
   applyOverride,
@@ -416,6 +417,15 @@ export class AppointmentService {
         paymentStatus = "pending"; // Will be updated after payment confirmation
       } else {
         return [null, APIError.badRequest("Doctor has not set consultation fee for this currency")];
+      }
+
+      // Link patient to clinic after payment confirmation, before booking
+      if (ctx.organizationId) {
+        const [, linkErr] = await medplumService.linkPatientToClinic(
+          patientId,
+          ctx.organizationId,
+        );
+        if (linkErr) return [null, linkErr];
       }
 
       const window = appointmentWindow(input);

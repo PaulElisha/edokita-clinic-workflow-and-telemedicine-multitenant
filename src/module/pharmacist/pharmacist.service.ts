@@ -290,7 +290,9 @@ export class PharmacistService {
  ): Promise<Result<FhirMedicationRequest>> => {
   try {
    const created = await ctx.client.createResource<FhirMedicationRequest>(
-    buildMedicationRequestResource(input) as unknown as FhirMedicationRequest,
+    ctx.withTenant(
+     buildMedicationRequestResource(input) as unknown as FhirMedicationRequest,
+    ),
    );
    if (!created.id) {
     return [

@@ -208,7 +208,7 @@ export class LabAdminService {
   ): Promise<Result<FhirDiagnosticReport>> => {
     try {
       const created = await ctx.client.createResource<FhirDiagnosticReport>(
-        buildDiagnosticReportResource(input) as unknown as FhirDiagnosticReport,
+        ctx.withTenant(buildDiagnosticReportResource(input) as unknown as FhirDiagnosticReport),
       );
       if (!created.id) {
         return [

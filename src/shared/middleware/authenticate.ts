@@ -14,18 +14,18 @@ import { errors as jwtErrors } from "jose";
 import type { NextFunction, Request, Response } from "express";
 
 export const authenticate = async (
-  req: Request,
-  _res: Response,
-  next: NextFunction,
+ req: Request,
+ _res: Response,
+ next: NextFunction,
 ) => {
-  const header = req.headers.authorization;
-  if (!header) {
-    return next(APIError.unauthorized());
-  }
-  const [scheme, token] = header.split(" ");
-  if (scheme?.toLowerCase() !== "bearer" || !token) {
-    return next(APIError.unauthorized());
-  }
+ const header = req.headers.authorization;
+ if (!header) {
+  return next(APIError.unauthorized());
+ }
+ const [scheme, token] = header.split(" ");
+ if (scheme?.toLowerCase() !== "bearer" || !token) {
+  return next(APIError.unauthorized());
+ }
  try {
   const payload = await verifyJwt(token);
 
