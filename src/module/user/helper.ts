@@ -1,6 +1,6 @@
 /** @format */
 
-import { db as defaultDb } from "@db/db.ts";
+import { db } from "@db/db.ts";
 import type { DbClient } from "@db/transaction.ts";
 import {
  accountTypeSchema,
@@ -46,17 +46,17 @@ const staffRoleEnum = z.enum([
 ]);
 
 export const staffSchema = z.object({
-  id: z.string(),
-  userId: z.string(),
-  clinicId: z.string().nullable(),
-  departmentId: z.string().nullable(),
-  locationId: z.string().nullable(),
-  staffRole: staffRoleEnum.nullable(),
-  medplumPractitionerId: z.string().nullable(),
-  medplumMembershipId: z.string().nullable(),
-  medplumPractitionerRoleId: z.string().nullable(),
-  status: z.string(),
-  createdAt: z.string(),
+ id: z.string(),
+ userId: z.string(),
+ clinicId: z.string().nullable(),
+ departmentId: z.string().nullable(),
+ locationId: z.string().nullable(),
+ staffRole: staffRoleEnum.nullable(),
+ medplumPractitionerId: z.string().nullable(),
+ medplumMembershipId: z.string().nullable(),
+ medplumPractitionerRoleId: z.string().nullable(),
+ status: z.string(),
+ createdAt: z.string(),
 });
 export type Staff = z.infer<typeof staffSchema>;
 
@@ -130,19 +130,19 @@ function toUser(row: UserRow): User {
 }
 
 function toStaff(row: StaffRow): Staff {
-  return {
-    id: row.id,
-    userId: row.userId,
-    clinicId: row.clinicId ?? null,
-    departmentId: row.departmentId ?? null,
-    locationId: row.locationId ?? null,
-    staffRole: row.staffRole ?? null,
-    medplumPractitionerId: row.medplumPractitionerId ?? null,
-    medplumMembershipId: row.medplumMembershipId ?? null,
-    medplumPractitionerRoleId: row.medplumPractitionerRoleId ?? null,
-    status: row.status,
-    createdAt: row.createdAt.toISOString(),
-  };
+ return {
+  id: row.id,
+  userId: row.userId,
+  clinicId: row.clinicId ?? null,
+  departmentId: row.departmentId ?? null,
+  locationId: row.locationId ?? null,
+  staffRole: row.staffRole ?? null,
+  medplumPractitionerId: row.medplumPractitionerId ?? null,
+  medplumMembershipId: row.medplumMembershipId ?? null,
+  medplumPractitionerRoleId: row.medplumPractitionerRoleId ?? null,
+  status: row.status,
+  createdAt: row.createdAt.toISOString(),
+ };
 }
 
 function toPatientProfile(row: PatientProfileRow): PatientProfile {
@@ -160,15 +160,12 @@ function toPatientProfile(row: PatientProfileRow): PatientProfile {
  };
 }
 
-export async function findUserByEmail(
- email: string,
- db: DbClient = defaultDb,
-): Promise<Result<User>> {
- const [row] = await db
-  .select()
-  .from(users)
-  .where(eq(users.email, email.toLowerCase()))
-  .limit(1);
+export async function findUserByEmail(email: string): Promise<Result<User>> {
+  const [row] = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, email.toLowerCase()))
+    .limit(1);
 
  if (!row) return [null, APIError.notFound("User not found")];
 
@@ -177,9 +174,9 @@ export async function findUserByEmail(
 
 async function findUserRecordById(
  id: string,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<User>> {
- const [row] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+ const [row] = await tx.select().from(users).where(eq(users.id, id)).limit(1);
 
  if (!row) return [null, APIError.notFound("User not found")];
 
@@ -188,7 +185,7 @@ async function findUserRecordById(
 
 export async function findUserById(
  id: string,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<PublicUser>> {
  const [user, err] = await findUserRecordById(id, db);
  if (err || !user) return [null, err];
@@ -198,7 +195,7 @@ export async function findUserById(
 
 export async function findUserByIdWithPassword(
  id: string,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<User>> {
  return findUserRecordById(id, db);
 }
@@ -206,7 +203,7 @@ export async function findUserByIdWithPassword(
 export async function findUserByPatientId(
  patientId: string,
 ): Promise<Result<User>> {
- const [row] = await defaultDb
+ const [row] = await db
   .select()
   .from(users)
   .where(eq(users.medplumPatientId, patientId))
@@ -218,7 +215,7 @@ export async function findUserByPatientId(
 export async function findUserByPractitionerId(
  practitionerId: string,
 ): Promise<Result<User>> {
- const [staffRow] = await defaultDb
+ const [staffRow] = await db
   .select({ user: users, staff: staff })
   .from(staff)
   .innerJoin(users, eq(staff.userId, users.id))
@@ -233,7 +230,7 @@ export async function findUserNamesByPractitionerIds(
 ): Promise<Map<string, string>> {
  const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
  if (unique.length === 0) return new Map();
- const rows = await defaultDb
+ const rows = await db
   .select({
    practitionerId: staff.medplumPractitionerId,
    firstName: users.firstName,
@@ -271,24 +268,21 @@ export async function findUserPractitionerId(
  return [staffRecord.medplumPractitionerId, null];
 }
 
-export async function getActiveStaff(
- userId: string,
- db: DbClient = defaultDb,
-): Promise<Staff | null> {
+export async function getActiveStaff(userId: string): Promise<Staff> {
  const [row] = await db
   .select()
   .from(staff)
   .where(and(eq(staff.userId, userId), eq(staff.status, "active")))
   .limit(1);
- return row ? toStaff(row) : null;
+ return toStaff(row);
 }
 
 export async function createUser(
  input: CreateUserInput,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<User>> {
  const email = input.email.toLowerCase();
- const [existing] = await findUserByEmail(email, db);
+ const [existing] = await findUserByEmail(email);
  if (existing) {
   return [null, APIError.conflict("A user with this email already exists")];
  }
@@ -320,7 +314,7 @@ export async function updateStaffAffiliation(
   staffRole: StaffRole;
   status: "pending" | "active" | "inactive";
  },
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<Staff>> {
  const [row] = await db
   .update(staff)
@@ -342,7 +336,7 @@ export async function updateStaffAffiliation(
 export async function findPatientProfileByUserId(
  userId: string,
 ): Promise<Result<PatientProfile>> {
- const [row] = await defaultDb
+ const [row] = await db
   .select()
   .from(patientProfiles)
   .where(eq(patientProfiles.userId, userId))
@@ -365,7 +359,7 @@ export async function updateUser(
 export async function updatePasswordHash(
  id: string,
  passwordHash: string,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<void>> {
  const [row] = await db
   .update(users)
@@ -378,7 +372,7 @@ export async function updatePasswordHash(
 
 export async function bumpSessionEpoch(
  id: string,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<void>> {
  const [row] = await db
   .update(users)
@@ -392,7 +386,7 @@ export async function bumpSessionEpoch(
 async function applyUserPatch(
  id: string,
  patch: Partial<UserRow>,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<PublicUser>> {
  if (Object.keys(patch).length === 0) return findUserById(id, db);
 

@@ -1,6 +1,6 @@
 /** @format */
 
-import { db as defaultDb } from "@db/db.ts";
+import { db } from "@db/db.ts";
 import type { DbClient } from "@db/transaction.ts";
 import { passwordResetTokens, refreshTokens } from "@db/schema/auth.ts";
 import { patientProfiles } from "@db/schema/patient.ts";
@@ -51,7 +51,7 @@ function hashToken(raw: string): string {
 
 export async function issueSession(
  user: PublicUser | User,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<AuthResult>> {
  const token = await signJwt({
   userId: user.id,
@@ -67,12 +67,12 @@ export async function issueSession(
 
 async function issueRefreshToken(
  userId: string,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<IssuedRefreshToken>> {
  try {
   const token = generateToken();
   const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
-  await db.insert(refreshTokens).values({
+  await tx.insert(refreshTokens).values({
    userId,
    tokenHash: hashToken(token),
    revoked: false,
@@ -93,7 +93,7 @@ export async function verifyRefreshToken(
  raw: string,
 ): Promise<Result<VerifiedRefreshToken>> {
  try {
-  const [row] = await defaultDb
+  const [row] = await db
    .select()
    .from(refreshTokens)
    .where(
@@ -119,7 +119,7 @@ export function isIdle(lastActivity: Date): boolean {
 
 export async function revokeUserRefreshTokens(
  userId: string,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<void>> {
  try {
   await db
@@ -140,7 +140,7 @@ export async function issuePasswordResetToken(
  try {
   const token = generateToken();
   const expiresAt = new Date(Date.now() + RESET_TTL_MS);
-  await defaultDb
+  await db
    .insert(passwordResetTokens)
    .values({ userId, tokenHash: hashToken(token), expiresAt });
   return [token, null];
@@ -151,7 +151,7 @@ export async function issuePasswordResetToken(
 
 export async function consumePasswordResetToken(
  raw: string,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<Result<string>> {
  try {
   const [row] = await db
@@ -183,7 +183,7 @@ export async function createRegisteredUser(
  input: RegisterInput,
  link: MedplumProvision,
  passwordHash: string,
- db: DbClient = defaultDb,
+ tx: DbClient = db,
 ): Promise<AuthResult> {
  const [user, err] = await createUser(
   {

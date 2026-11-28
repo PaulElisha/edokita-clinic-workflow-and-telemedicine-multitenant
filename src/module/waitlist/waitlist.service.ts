@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { Transactional } from "@db/transaction.ts";
 import { db } from "@db/db.ts";
+import type { DbClient } from "@db/transaction.ts";
 import { appointmentWaitlist } from "@db/schema/appointment.ts";
 import type { PublicUser } from "@module/user/helper.ts";
 import * as APIError from "@error/APIError.ts";
@@ -65,15 +66,16 @@ export class WaitlistService {
   }
  };
 
- @Transactional()
- static async create(
-  input: CreateWaitlistInput,
-  user: PublicUser,
- ): Promise<Result<WaitlistEntry>> {
+@Transactional()
+  static async create(
+    input: CreateWaitlistInput,
+    user: PublicUser,
+    tx: DbClient = db,
+  ): Promise<Result<WaitlistEntry>> {
   try {
    const patientId = (user.medplum.patientId ?? input.patientId)!;
 
-   const [row] = await db
+   const [row] = await tx
     .insert(appointmentWaitlist)
     .values({
      patientId,
@@ -89,13 +91,14 @@ export class WaitlistService {
   }
  }
 
- @Transactional()
- static async remove(
-  id: string,
-  user: PublicUser,
- ): Promise<Result<{ success: true }>> {
+@Transactional()
+  static async remove(
+    id: string,
+    user: PublicUser,
+    tx: DbClient = db,
+  ): Promise<Result<{ success: true }>> {
   try {
-   const [row] = await db
+   const [row] = await tx
     .select()
     .from(appointmentWaitlist)
     .where(eq(appointmentWaitlist.id, id))
@@ -106,7 +109,7 @@ export class WaitlistService {
     return [null, APIError.notFound("Waitlist entry not found")];
    }
 
-   await db.delete(appointmentWaitlist).where(eq(appointmentWaitlist.id, id));
+   await tx.delete(appointmentWaitlist).where(eq(appointmentWaitlist.id, id));
    return [{ success: true }, null];
   } catch (e) {
    return [null, asError(e)];

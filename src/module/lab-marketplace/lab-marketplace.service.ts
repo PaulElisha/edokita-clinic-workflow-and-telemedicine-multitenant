@@ -1,5 +1,6 @@
 /** @format */
 
+import { Transactional } from "@db/transaction.ts";
 import { db } from "@db/db.ts";
 import {
   labTests,
@@ -153,6 +154,7 @@ function generateOrderNumber(): string {
 
 export class LabMarketplaceService {
   // Lab Tests
+  @Transactional()
   static async createLabTest(
     data: Omit<NewLabTest, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toLabTest>>> {
@@ -195,6 +197,7 @@ export class LabMarketplaceService {
     }
   }
 
+  @Transactional()
   static async updateLabTest(
     id: string,
     data: Partial<NewLabTest>,
@@ -212,6 +215,7 @@ export class LabMarketplaceService {
     }
   }
 
+  @Transactional()
   static async deleteLabTest(id: string): Promise<Result<void>> {
     try {
       await db.delete(labTests).where(eq(labTests.id, id));
@@ -222,6 +226,7 @@ export class LabMarketplaceService {
   }
 
   // Lab Packages
+  @Transactional()
   static async createLabPackage(
     data: Omit<NewLabPackage, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toLabPackage>>> {
@@ -262,6 +267,7 @@ export class LabMarketplaceService {
     }
   }
 
+  @Transactional()
   static async updateLabPackage(
     id: string,
     data: Partial<NewLabPackage>,
@@ -279,6 +285,7 @@ export class LabMarketplaceService {
     }
   }
 
+  @Transactional()
   static async deleteLabPackage(id: string): Promise<Result<void>> {
     try {
       await db.delete(labPackages).where(eq(labPackages.id, id));
@@ -289,6 +296,7 @@ export class LabMarketplaceService {
   }
 
   // Lab Orders
+  @Transactional()
   static async createLabOrder(
     data: Omit<NewLabOrder, "id" | "orderNumber" | "createdAt" | "updatedAt"> & { items: Array<{ testId: string; quantity: number }> },
   ): Promise<Result<ReturnType<typeof toLabOrder>>> {
@@ -391,6 +399,7 @@ export class LabMarketplaceService {
     }
   }
 
+  @Transactional()
   static async updateLabOrderStatus(
     id: string,
     status: LabOrder["status"],
@@ -421,6 +430,7 @@ export class LabMarketplaceService {
   }
 
   // Lab Results
+  @Transactional()
   static async createLabResult(
     data: Omit<NewLabResult, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toLabResult>>> {
@@ -474,6 +484,7 @@ export class LabMarketplaceService {
     }
   }
 
+  @Transactional()
   static async updateLabResult(
     id: string,
     data: Partial<NewLabResult>,
@@ -504,6 +515,7 @@ export class LabMarketplaceService {
   }
 
   // Lab Time Slots
+  @Transactional()
   static async createTimeSlot(
     data: Omit<NewLabTimeSlot, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toLabTimeSlot>>> {

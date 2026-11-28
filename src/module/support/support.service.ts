@@ -1,5 +1,6 @@
 /** @format */
 
+import { Transactional } from "@db/transaction.ts";
 import { db } from "@db/db.ts";
 import {
   supportTickets,
@@ -88,6 +89,7 @@ function toTawkConfig(row: TawkConfig) {
 
 export class SupportService {
   // Tickets
+  @Transactional()
   static async createTicket(
     data: Omit<NewSupportTicket, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toTicket>>> {
@@ -160,6 +162,7 @@ export class SupportService {
     }
   }
 
+  @Transactional()
   static async updateTicket(
     id: string,
     data: Partial<NewSupportTicket>,
@@ -249,6 +252,7 @@ export class SupportService {
   }
 
   // Categories
+  @Transactional()
   static async createCategory(
     data: Omit<NewSupportCategory, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toCategory>>> {
@@ -275,6 +279,7 @@ export class SupportService {
     }
   }
 
+  @Transactional()
   static async updateCategory(
     id: string,
     data: Partial<NewSupportCategory>,
@@ -292,6 +297,7 @@ export class SupportService {
     }
   }
 
+  @Transactional()
   static async deleteCategory(id: string): Promise<Result<void>> {
     try {
       await db.delete(supportCategories).where(eq(supportCategories.id, id));

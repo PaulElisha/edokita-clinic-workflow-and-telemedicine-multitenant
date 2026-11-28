@@ -1,5 +1,6 @@
 /** @format */
 
+import { Transactional } from "@db/transaction.ts";
 import { db } from "@db/db.ts";
 import { episodesOfCare, carePlans, goals } from "@db/schema/careplan.ts";
 import { eq, and, desc } from "drizzle-orm";
@@ -70,6 +71,7 @@ function toGoal(row: Goal) {
 
 export class CarePlanService {
   // EpisodeOfCare methods
+  @Transactional()
   static async createEpisodeOfCare(
     data: Omit<NewEpisodeOfCare, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toEpisodeOfCare>>> {
@@ -114,6 +116,7 @@ export class CarePlanService {
     }
   }
 
+  @Transactional()
   static async updateEpisodeOfCare(
     id: string,
     data: Partial<NewEpisodeOfCare>,
@@ -132,6 +135,7 @@ export class CarePlanService {
   }
 
   // CarePlan methods
+  @Transactional()
   static async createCarePlan(
     data: Omit<NewCarePlan, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toCarePlan>>> {
@@ -176,6 +180,7 @@ export class CarePlanService {
     }
   }
 
+  @Transactional()
   static async updateCarePlan(
     id: string,
     data: Partial<NewCarePlan>,
@@ -194,6 +199,7 @@ export class CarePlanService {
   }
 
   // Goal methods
+  @Transactional()
   static async createGoal(
     data: Omit<NewGoal, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toGoal>>> {
@@ -238,6 +244,7 @@ export class CarePlanService {
     }
   }
 
+  @Transactional()
   static async updateGoal(
     id: string,
     data: Partial<NewGoal>,

@@ -22,4 +22,3 @@ export const validate = <T extends ZodType>(
   next();
  };
 };
-

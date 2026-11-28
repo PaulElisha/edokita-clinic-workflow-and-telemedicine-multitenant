@@ -1,5 +1,6 @@
 /** @format */
 
+import { Transactional } from "@db/transaction.ts";
 import { db } from "@db/db.ts";
 import { banners, healthTips, blogs, contentCategories } from "@db/schema/content.ts";
 import { eq, and, desc, ilike, or, sql } from "drizzle-orm";
@@ -99,6 +100,7 @@ function generateSlug(title: string): string {
 
 export class ContentService {
   // Banners
+  @Transactional()
   static async createBanner(
     data: Omit<NewBanner, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toBanner>>> {
@@ -157,6 +159,7 @@ export class ContentService {
     }
   }
 
+  @Transactional()
   static async updateBanner(
     id: string,
     data: Partial<NewBanner>,
@@ -174,6 +177,7 @@ export class ContentService {
     }
   }
 
+  @Transactional()
   static async deleteBanner(id: string): Promise<Result<void>> {
     try {
       await db.delete(banners).where(eq(banners.id, id));
@@ -184,6 +188,7 @@ export class ContentService {
   }
 
   // Health Tips
+  @Transactional()
   static async createHealthTip(
     data: Omit<NewHealthTip, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toHealthTip>>> {
@@ -268,6 +273,7 @@ export class ContentService {
     }
   }
 
+  @Transactional()
   static async updateHealthTip(
     id: string,
     data: Partial<NewHealthTip>,
@@ -289,6 +295,7 @@ export class ContentService {
     }
   }
 
+  @Transactional()
   static async deleteHealthTip(id: string): Promise<Result<void>> {
     try {
       await db.delete(healthTips).where(eq(healthTips.id, id));
@@ -311,6 +318,7 @@ export class ContentService {
   }
 
   // Blogs
+  @Transactional()
   static async createBlog(
     data: Omit<NewBlog, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toBlog>>> {
@@ -404,6 +412,7 @@ export class ContentService {
     }
   }
 
+  @Transactional()
   static async updateBlog(
     id: string,
     data: Partial<NewBlog>,
@@ -428,6 +437,7 @@ export class ContentService {
     }
   }
 
+  @Transactional()
   static async deleteBlog(id: string): Promise<Result<void>> {
     try {
       await db.delete(blogs).where(eq(blogs.id, id));
@@ -450,6 +460,7 @@ export class ContentService {
   }
 
   // Content Categories
+  @Transactional()
   static async createCategory(
     data: Omit<NewContentCategory, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toCategory>>> {
@@ -482,6 +493,7 @@ export class ContentService {
     }
   }
 
+  @Transactional()
   static async updateCategory(
     id: string,
     data: Partial<NewContentCategory>,
@@ -499,6 +511,7 @@ export class ContentService {
     }
   }
 
+  @Transactional()
   static async deleteCategory(id: string): Promise<Result<void>> {
     try {
       await db.delete(contentCategories).where(eq(contentCategories.id, id));

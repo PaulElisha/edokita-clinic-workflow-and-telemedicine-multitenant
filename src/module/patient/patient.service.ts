@@ -4,7 +4,12 @@ import type { MedplumContext } from "@medplum";
 
 import { calcAge } from "@shared/util/fhir-mapper.ts";
 import * as APIError from "@error/APIError.ts";
-import { buildPatientResource, GENDER_MAP, mapPatient, MappedPatient } from "./helper.ts";
+import {
+ buildPatientResource,
+ GENDER_MAP,
+ mapPatient,
+ MappedPatient,
+} from "./helper.ts";
 import {
  contactSchema,
  fhirListQuerySchema,
@@ -43,7 +48,7 @@ export class PatientService {
   query: PatientListQuery,
   ctx: MedplumContext,
  ): Promise<Result<PatientListResult>> => {
-   try {
+  try {
    const params: Record<string, any> = {};
    params._count = query._count;
 
@@ -66,7 +71,7 @@ export class PatientService {
   id: string,
   ctx: MedplumContext,
  ): Promise<Result<MappedPatient>> => {
-   try {
+  try {
    const patient = await ctx.client.readResource("Patient", id);
    return [mapPatient(patient), null];
   } catch (e) {
@@ -78,7 +83,7 @@ export class PatientService {
   input: CreatePatientInput,
   ctx: MedplumContext,
  ): Promise<Result<MappedPatient>> => {
-   try {
+  try {
    const resource = buildPatientResource(input) as unknown as FhirPatient;
    const organizationReference = ctx.organizationReference;
    const created = await ctx.client.createResource<FhirPatient>(
@@ -103,7 +108,7 @@ export class PatientService {
   input: UpdatePatientInput,
   ctx: MedplumContext,
  ): Promise<Result<MappedPatient>> => {
-   try {
+  try {
    const existing = await ctx.client.readResource("Patient", id);
    const merged: FhirPatient = { ...existing, id };
 
@@ -179,4 +184,3 @@ export class PatientService {
 
  static age = (birthDate: string): number => calcAge(birthDate);
 }
-

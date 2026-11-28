@@ -1,5 +1,6 @@
 /** @format */
 
+import { Transactional } from "@db/transaction.ts";
 import { db } from "@db/db.ts";
 import {
   auditLogs,
@@ -98,6 +99,7 @@ function toWidget(row: DashboardWidget) {
 
 export class AnalyticsService {
   // Audit Logs
+  @Transactional()
   static async createAuditLog(
     data: Omit<NewAuditLog, "id" | "createdAt">,
   ): Promise<Result<ReturnType<typeof toAuditLog>>> {
@@ -418,6 +420,7 @@ export class AnalyticsService {
   }
 
   // Reports
+  @Transactional()
   static async createReport(
     data: Omit<NewReport, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toReport>>> {
@@ -459,6 +462,7 @@ export class AnalyticsService {
     }
   }
 
+  @Transactional()
   static async updateReport(
     id: string,
     data: Partial<NewReport>,
@@ -476,6 +480,7 @@ export class AnalyticsService {
     }
   }
 
+  @Transactional()
   static async deleteReport(id: string): Promise<Result<void>> {
     try {
       await db.delete(reports).where(eq(reports.id, id));
@@ -531,6 +536,7 @@ export class AnalyticsService {
   }
 
   // Dashboard Widgets
+  @Transactional()
   static async createWidget(
     data: Omit<NewDashboardWidget, "id" | "createdAt" | "updatedAt">,
   ): Promise<Result<ReturnType<typeof toWidget>>> {
@@ -562,6 +568,7 @@ export class AnalyticsService {
     }
   }
 
+  @Transactional()
   static async updateWidget(
     id: string,
     data: Partial<NewDashboardWidget>,
@@ -579,6 +586,7 @@ export class AnalyticsService {
     }
   }
 
+  @Transactional()
   static async deleteWidget(id: string): Promise<Result<void>> {
     try {
       await db.delete(dashboardWidgets).where(eq(dashboardWidgets.id, id));
@@ -588,6 +596,7 @@ export class AnalyticsService {
     }
   }
 
+  @Transactional()
   static async reorderWidgets(
     userId: string,
     widgetIds: string[],

@@ -1,5 +1,6 @@
 /** @format */
 
+import { Transactional } from "@db/transaction.ts";
 import type { MedplumContext } from "@medplum";
 import type { ProjectMembership, Organization, HealthcareService } from "@medplum/fhirtypes";
 
@@ -289,11 +290,11 @@ export class AdminService {
     }
   };
 
-  static inviteClinicAdmin = async (
+static inviteClinicAdmin = async (
     clinicId: string,
     data: InviteClinicAdminInput,
   ): Promise<Result<{ practitionerId: string; membershipId: string; practitionerRoleId: string }>> => {
-    try {
+  try {
       // 1. Resolve the clinic's Medplum Organization ID
       const clinic = await db
         .select()
