@@ -161,33 +161,27 @@ function toPatientProfile(row: PatientProfileRow): PatientProfile {
 }
 
 export async function findUserByEmail(email: string): Promise<Result<User>> {
-  const [row] = await db
-    .select()
-    .from(users)
-    .where(eq(users.email, email.toLowerCase()))
-    .limit(1);
+ const [row] = await db
+  .select()
+  .from(users)
+  .where(eq(users.email, email.toLowerCase()))
+  .limit(1);
 
  if (!row) return [null, APIError.notFound("User not found")];
 
  return [toUser(row), null];
 }
 
-async function findUserRecordById(
- id: string,
- tx: DbClient = db,
-): Promise<Result<User>> {
- const [row] = await tx.select().from(users).where(eq(users.id, id)).limit(1);
+async function findUserRecordById(id: string): Promise<Result<User>> {
+ const [row] = await db.select().from(users).where(eq(users.id, id)).limit(1);
 
  if (!row) return [null, APIError.notFound("User not found")];
 
  return [toUser(row), null];
 }
 
-export async function findUserById(
- id: string,
- tx: DbClient = db,
-): Promise<Result<PublicUser>> {
- const [user, err] = await findUserRecordById(id, db);
+export async function findUserById(id: string): Promise<Result<PublicUser>> {
+ const [user, err] = await findUserRecordById(id);
  if (err || !user) return [null, err];
  const { passwordHash: _passwordHash, ...publicUser } = user;
  return [publicUser, null];
@@ -195,9 +189,8 @@ export async function findUserById(
 
 export async function findUserByIdWithPassword(
  id: string,
- tx: DbClient = db,
 ): Promise<Result<User>> {
- return findUserRecordById(id, db);
+ return findUserRecordById(id);
 }
 
 export async function findUserByPatientId(
@@ -279,7 +272,6 @@ export async function getActiveStaff(userId: string): Promise<Staff> {
 
 export async function createUser(
  input: CreateUserInput,
- tx: DbClient = db,
 ): Promise<Result<User>> {
  const email = input.email.toLowerCase();
  const [existing] = await findUserByEmail(email);
@@ -314,7 +306,6 @@ export async function updateStaffAffiliation(
   staffRole: StaffRole;
   status: "pending" | "active" | "inactive";
  },
- tx: DbClient = db,
 ): Promise<Result<Staff>> {
  const [row] = await db
   .update(staff)
@@ -359,7 +350,6 @@ export async function updateUser(
 export async function updatePasswordHash(
  id: string,
  passwordHash: string,
- tx: DbClient = db,
 ): Promise<Result<void>> {
  const [row] = await db
   .update(users)
@@ -370,10 +360,7 @@ export async function updatePasswordHash(
  return [undefined, null];
 }
 
-export async function bumpSessionEpoch(
- id: string,
- tx: DbClient = db,
-): Promise<Result<void>> {
+export async function bumpSessionEpoch(id: string): Promise<Result<void>> {
  const [row] = await db
   .update(users)
   .set({ sessionEpoch: sql`${users.sessionEpoch} + 1` })
@@ -386,9 +373,8 @@ export async function bumpSessionEpoch(
 async function applyUserPatch(
  id: string,
  patch: Partial<UserRow>,
- tx: DbClient = db,
 ): Promise<Result<PublicUser>> {
- if (Object.keys(patch).length === 0) return findUserById(id, db);
+ if (Object.keys(patch).length === 0) return findUserById(id);
 
  const [row] = await db
   .update(users)
@@ -398,5 +384,5 @@ async function applyUserPatch(
 
  if (!row) return [null, APIError.notFound("User not found")];
 
- return findUserById(id, db);
+ return findUserById(id);
 }

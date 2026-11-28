@@ -3,6 +3,8 @@
 import * as APIError from "@error/APIError.ts";
 import logger from "@app/logger.ts";
 import { Transactional } from "@db/transaction.ts";
+import type { DbClient } from "@db/transaction.ts";
+import { db } from "@db/db.ts";
 import MedplumService from "@module/medplum/medplum.service.ts";
 import {
  findUserByEmail,

@@ -1,7 +1,6 @@
 /** @format */
 
 import { db } from "@db/db.ts";
-import type { DbClient } from "@db/transaction.ts";
 import { passwordResetTokens, refreshTokens } from "@db/schema/auth.ts";
 import { patientProfiles } from "@db/schema/patient.ts";
 import * as APIError from "@error/APIError.ts";
@@ -51,7 +50,6 @@ function hashToken(raw: string): string {
 
 export async function issueSession(
  user: PublicUser | User,
- tx: DbClient = db,
 ): Promise<Result<AuthResult>> {
  const token = await signJwt({
   userId: user.id,
@@ -59,7 +57,7 @@ export async function issueSession(
   email: user.email,
   sessionEpoch: user.sessionEpoch,
  });
- const [issued, err] = await issueRefreshToken(user.id, db);
+ const [issued, err] = await issueRefreshToken(user.id);
  if (err || !issued) return [null, err];
  const { passwordHash: _passwordHash, ...publicUser } = user as User;
  return [{ user: publicUser, token, refreshToken: issued.token }, null];
@@ -67,12 +65,11 @@ export async function issueSession(
 
 async function issueRefreshToken(
  userId: string,
- tx: DbClient = db,
 ): Promise<Result<IssuedRefreshToken>> {
  try {
   const token = generateToken();
   const expiresAt = new Date(Date.now() + REFRESH_TTL_MS);
-  await tx.insert(refreshTokens).values({
+  await db.insert(refreshTokens).values({
    userId,
    tokenHash: hashToken(token),
    revoked: false,
@@ -119,7 +116,6 @@ export function isIdle(lastActivity: Date): boolean {
 
 export async function revokeUserRefreshTokens(
  userId: string,
- tx: DbClient = db,
 ): Promise<Result<void>> {
  try {
   await db
@@ -151,7 +147,6 @@ export async function issuePasswordResetToken(
 
 export async function consumePasswordResetToken(
  raw: string,
- tx: DbClient = db,
 ): Promise<Result<string>> {
  try {
   const [row] = await db
@@ -183,19 +178,15 @@ export async function createRegisteredUser(
  input: RegisterInput,
  link: MedplumProvision,
  passwordHash: string,
- tx: DbClient = db,
 ): Promise<AuthResult> {
- const [user, err] = await createUser(
-  {
-   email: input.email,
-   passwordHash,
-   accountType: input.accountType,
-   firstName: input.firstName,
-   lastName: input.lastName,
-   medplum: link,
-  },
-  db,
- );
+ const [user, err] = await createUser({
+  email: input.email,
+  passwordHash,
+  accountType: input.accountType,
+  firstName: input.firstName,
+  lastName: input.lastName,
+  medplum: link,
+ });
  if (err || !user) {
   throw err ?? APIError.internalServer("Failed to create user");
  }
@@ -229,7 +220,7 @@ export async function createRegisteredUser(
   }
  }
 
- const [issued, authErr] = await issueSession(user, db);
+ const [issued, authErr] = await issueSession(user);
  if (authErr || !issued) {
   throw authErr ?? APIError.internalServer("Failed to issue session");
  }
@@ -269,34 +260,34 @@ export async function persistPasswordReset(
 }
 
 export async function revokeSession(userId: string): Promise<void> {
-  await invalidateAllSessions(userId);
+ await invalidateAllSessions(userId);
 }
 
 export async function invalidateAllSessions(userId: string): Promise<void> {
-  const [, rerr] = await revokeUserRefreshTokens(userId);
-  if (rerr) throw rerr;
-  const [, eerr] = await bumpSessionEpoch(userId);
-  if (eerr) throw eerr;
+ const [, rerr] = await revokeUserRefreshTokens(userId);
+ if (rerr) throw rerr;
+ const [, eerr] = await bumpSessionEpoch(userId);
+ if (eerr) throw eerr;
 }
 
 export async function createUserForStaff(input: {
-  email: string;
-  firstName: string;
-  lastName: string;
+ email: string;
+ firstName: string;
+ lastName: string;
 }): Promise<void> {
-  const { db } = await import("@db/db.ts");
-  const { users } = await import("@db/schema/user.ts");
-  const { hashPassword } = await import("@shared/util/password.ts");
-  const { randomBytes } = await import("node:crypto");
+ const { db } = await import("@db/db.ts");
+ const { users } = await import("@db/schema/user.ts");
+ const { hashPassword } = await import("@shared/util/password.ts");
+ const { randomBytes } = await import("node:crypto");
 
-  const passwordHash = await hashPassword(randomBytes(32).toString("base64url"));
-  if (!passwordHash[0]) throw passwordHash[1];
+ const passwordHash = await hashPassword(randomBytes(32).toString("base64url"));
+ if (!passwordHash[0]) throw passwordHash[1];
 
-  await db.insert(users).values({
-    email: input.email.toLowerCase(),
-    passwordHash: passwordHash[0],
-    accountType: "staff",
-    firstName: input.firstName,
-    lastName: input.lastName,
-  });
+ await db.insert(users).values({
+  email: input.email.toLowerCase(),
+  passwordHash: passwordHash[0],
+  accountType: "staff",
+  firstName: input.firstName,
+  lastName: input.lastName,
+ });
 }
