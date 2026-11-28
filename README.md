@@ -23,15 +23,15 @@ graph TB
 
     subgraph "Core Modules (Medplum-Integrated)"
         AuthMod[Auth Module]
-        MedplumClient[Medplum Client<br/>(Master Key)]
+        MedplumClient[Medplum Client (Master Key)]
         Provision[Provisioning Service]
         ClinicMod[Clinic Module]
         StaffMod[Staff/Clinic-Admin Module]
-        ScheduleMod[Scheduling Module<br/>$find / $book]
-        EMRMod[EMR Module<br/>Observation, Condition, Encounter]
-        LabMod[Lab Module<br/>ServiceRequest, DiagnosticReport]
-        RxMod[Prescription Module<br/>MedicationRequest, Task]
-        CarePlanMod[Care Plan Module<br/>EpisodeOfCare, CarePlan, Goal]
+        ScheduleMod[Scheduling Module ($find / $book)]
+        EMRMod[EMR Module (Observation, Condition, Encounter)]
+        LabMod[Lab Module (ServiceRequest, DiagnosticReport)]
+        RxMod[Prescription Module (MedicationRequest, Task)]
+        CarePlanMod[Care Plan Module (EpisodeOfCare, CarePlan, Goal)]
     end
 
     subgraph "Business Modules (PostgreSQL Only)"
@@ -42,13 +42,13 @@ graph TB
         ContentMod[Content Module]
         SupportMod[Support Module]
         AnalyticsMod[Analytics Module]
-        QueueMod[Queue Module<br/>WebSocket]
+        QueueMod[Queue Module (WebSocket)]
     end
 
     subgraph "Medplum FHIR Server"
         FHIR[(Medplum FHIR Store)]
-        AccessPolicies[AccessPolicies<br/>Doctor / Patient]
-        Compartments[Compartments<br/>%organization / %patient]
+        AccessPolicies[AccessPolicies (Doctor / Patient)]
+        Compartments[Compartments (%organization / %patient)]
     end
 
     subgraph "PostgreSQL Database"
@@ -703,10 +703,10 @@ graph TB
     end
 
     subgraph "Data Layer"
-        PG[(PostgreSQL<br/>Primary)]
-        PGReplica[(PostgreSQL<br/>Read Replica)]
-        Redis[(Redis<br/>Sessions/Cache)]
-        MedplumCloud[Medplum Cloud<br/>FHIR Server]
+        PG[(PostgreSQL (Primary))]
+        PGReplica[(PostgreSQL (Read Replica))]
+        Redis[(Redis (Sessions/Cache))]
+        MedplumCloud[Medplum Cloud (FHIR Server)]
     end
 
     subgraph "External"
