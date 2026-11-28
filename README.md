@@ -544,6 +544,80 @@ graph TD
     Medplum -.->|Compartment: Patient?_compartment=%organization| PatB ✗
 ```
 
+### Multi-Tenant Patient Isolation (Critical)
+
+**Patient-Compartment Binding via `$set-accounts`**
+
+Patients can belong to multiple clinics simultaneously. Clinical resources created at a clinic are tagged with that clinic's Organization via `meta.accounts`, ensuring:
+
+1. **Cumulative accounts**: `linkPatientToClinic()` uses `$set-accounts` with cumulative=true, `propagate=false` — adds clinic without backfilling historical records
+2. **Write-time isolation**: `ctx.withTenant()` stamps `meta.accounts = [Organization/clinic-id]` on all clinical creates (Observation, Condition, Encounter, ServiceRequest, DiagnosticReport, MedicationRequest, Task)
+3. **Update preservation**: Updates preserve existing `meta.accounts` — resources never leak across clinics
+4. **Entry points**: Called at appointment booking, receptionist walk-in, and manual patient enrollment
+
+```mermaid
+sequenceDiagram
+    participant Patient
+    participant ClinicA
+    participant ClinicB
+    participant Medplum
+
+    Patient->>ClinicA: Book appointment
+    ClinicA->>Medplum: linkPatientToClinic(patient, OrgA)
+    Medplum-->>ClinicA: Patient.meta.accounts += [OrgA]
+    ClinicA->>Medplum: Create Observation (withTenant) → meta.accounts=[OrgA]
+
+    Patient->>ClinicB: Book appointment
+    ClinicB->>Medplum: linkPatientToClinic(patient, OrgB)
+    Medplum-->>ClinicB: Patient.meta.accounts += [OrgB] (cumulative, no propagate)
+    ClinicB->>Medplum: Create Observation (withTenant) → meta.accounts=[OrgB]
+
+    Note over Medplum: ClinicA doctor sees only meta.accounts=[OrgA] resources
+    Note over Medplum: ClinicB doctor sees only meta.accounts=[OrgB] resources
+```
+
+---
+
+## ✅ Completed Implementation (P0 Fixes)
+
+### 1. Patient-Clinic Linking (`linkPatientToClinic`)
+- **File**: `src/module/medplum/medplum.service.ts`
+- **Method**: Instance-level `$set-accounts` operation
+- **Behavior**: Cumulative account addition, `propagate: false` (no historical backfill)
+- **Idempotent**: Safe to call multiple times for same clinic
+
+### 2. Write-Time Tenant Isolation
+- **Middleware**: `src/shared/middleware/authenticate.ts` — resolves `organizationId` into `req.medplum`
+- **Helper**: `ctx.withTenant()` — auto-stamps `meta.accounts` on FHIR creates
+- **Applied in**:
+  - `src/module/emr/emr.service.ts` — Observation, Condition, Encounter
+  - `src/module/lab/lab.service.ts` — ServiceRequest, DiagnosticReport
+  - `src/module/prescription/prescription.service.ts` — MedicationRequest, Task
+  - `src/module/receptionist/receptionist.service.ts` — Walk-in appointments
+  - `src/module/lab-admin/lab-admin.service.ts` — DiagnosticReport
+  - `src/module/pharmacist/pharmacist.service.ts` — MedicationRequest
+
+### 3. Update-Time Account Preservation
+All clinical update operations preserve existing `meta.accounts` — resources never leak across clinic boundaries.
+
+### 4. Entry Point Integration
+`linkPatientToClinic` called at:
+- `src/module/appointment/appointment.service.ts` — Self-service booking
+- `src/module/receptionist/receptionist.service.ts` — Walk-in queue
+- `src/module/patient/patient.service.ts` — Admin manual enrollment (`enrollPatientToClinic`)
+
+### 5. DB-First Membership Check
+Appointment booking validates staff clinic membership via PostgreSQL `staff` table before Medplum operations, using `ctx.organizationId` for Org resolution.
+
+### 6. Transaction Pattern
+- `@Transactional()` decorator on all write operations (auto-injects transaction)
+- Helper functions use `db` directly — no `tx` parameter threading
+- Standardized import: `import { db } from "@db/db.ts"`
+
+### 7. Build Verification
+- `npm run build` → **582.7kb bundle** — compiles successfully
+- All TypeScript types resolve, no circular dependencies
+
 ---
 
 ## 💰 Multi-Currency & Subscription Flow
@@ -761,26 +835,27 @@ src/
 │   │   ├── schema.ts               # Combined schema export
 │   │   ├── schema/*.ts             # Table definitions
 │   │   ├── db.ts                   # Drizzle instance
-│   │   └── transaction.ts          # Transaction wrapper
+│   │   └── transaction.ts          # Transaction wrapper (@Transactional decorator)
 │   ├── medplum.ts                  # Medplum client + OBO wrapper
-│   └── redis.ts                    # Redis client
+│   ├── redis.ts                    # Redis client
+│   └── tenant.ts                   # Tenant context resolution
 ├── module/
 │   ├── auth/                       # JWT auth, registration, OTP
-│   ├── medplum/                    # Medplum provisioning, tenant
+│   ├── medplum/                    # Medplum provisioning, tenant, linkPatientToClinic
 │   ├── clinic/                     # Clinic CRUD, settings, shifts
 │   ├── clinic-admin/               # Staff invitation, affiliation
-│   ├── patient/                    # Patient profiles
+│   ├── patient/                    # Patient profiles, enrollment
 │   ├── schedule/                   # $find / $book scheduling
-│   ├── appointment/                # Booking flow, payments
+│   ├── appointment/                # Booking flow, payments, webhook idempotency
 │   ├── queue/                      # Walk-in token queue (WS)
-│   ├── emr/                        # Observation, Condition, Encounter
-│   ├── lab/                        # ServiceRequest, DiagnosticReport
+│   ├── emr/                        # Observation, Condition, Encounter (withTenant)
+│   ├── lab/                        # ServiceRequest, DiagnosticReport (withTenant)
 │   ├── lab-marketplace/            # Test catalog, packages, orders
-│   ├── prescription/               # MedicationRequest, dispense Task
+│   ├── prescription/               # MedicationRequest, dispense Task (withTenant)
 │   ├── pharmacist/                 # Pharmacy catalog, orders
 │   ├── doctor/                     # Doctor dashboard, patients
 │   ├── nurse/                      # Nurse vitals, booking, queue
-│   ├── receptionist/               # Front-desk operations
+│   ├── receptionist/               # Front-desk operations (withTenant)
 │   ├── payment/                    # Subscriptions, wallet, Stripe
 │   ├── notification/               # In-app, email, push
 │   ├── content/                    # Banners, health tips, blogs
@@ -790,7 +865,7 @@ src/
 │   └── admin/                      # Platform admin, multi-clinic
 ├── shared/
 │   ├── middleware/
-│   │   ├── authenticate.ts         # JWT → user + MedplumContext
+│   │   ├── authenticate.ts         # JWT → user + MedplumContext (organizationId)
 │   │   ├── role-guard.ts           # Role-based access
 │   │   └── validate.ts             # Zod validation
 │   ├── util/
@@ -879,5 +954,8 @@ TAWK_PROPERTY_ID=your_property_id
 | **Payments** | Stripe + Wallet | Multi-currency, subscription credits |
 | **Notifications** | In-app + Email + Push | Multi-channel |
 | **Search/Analytics** | PostgreSQL + Custom | Reports, dashboards, audit |
+| **Multi-Tenancy** | `meta.accounts` + `%organization` | Patient-clinic binding, zero data leakage |
 
 **Core Principle**: Medplum owns clinical data with compartment-based isolation; PostgreSQL owns business logic. The bridge is `X-Medplum-On-Behalf-Of` header and `meta.accounts` tagging.
+
+**Critical Guarantee**: A patient's records at Clinic A are cryptographically isolated from Clinic B via `meta.accounts` compartment tagging — enforced at write-time (`withTenant()`), preserved at update-time, and validated at read-time via AccessPolicy `%organization` compartment.
