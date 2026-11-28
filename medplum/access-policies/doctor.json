@@ -1,0 +1,78 @@
+{
+  "resourceType": "AccessPolicy",
+  "name": "Doctor - Clinic Scoped",
+  "compartment": { "reference": "%organization" },
+  "resource": [
+    {
+      "resourceType": "Patient",
+      "criteria": "Patient?_compartment=%organization",
+      "interaction": ["read", "search", "update"]
+    },
+    {
+      "resourceType": "Practitioner",
+      "criteria": "Practitioner?_compartment=%organization",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "PractitionerRole",
+      "criteria": "PractitionerRole?_compartment=%organization",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Encounter",
+      "criteria": "Encounter?_compartment=%organization",
+      "interaction": ["read", "search", "create", "update"]
+    },
+    {
+      "resourceType": "Observation",
+      "criteria": "Observation?_compartment=%organization",
+      "interaction": ["read", "search", "create", "update"]
+    },
+    {
+      "resourceType": "Condition",
+      "criteria": "Condition?_compartment=%organization",
+      "interaction": ["read", "search", "create", "update"]
+    },
+    {
+      "resourceType": "ServiceRequest",
+      "criteria": "ServiceRequest?_compartment=%organization",
+      "interaction": ["read", "search", "create", "update"]
+    },
+    {
+      "resourceType": "DiagnosticReport",
+      "criteria": "DiagnosticReport?_compartment=%organization",
+      "interaction": ["read", "search", "create", "update"]
+    },
+    {
+      "resourceType": "MedicationRequest",
+      "criteria": "MedicationRequest?_compartment=%organization",
+      "interaction": ["read", "search", "create", "update"]
+    },
+    {
+      "resourceType": "Task",
+      "criteria": "Task?_compartment=%organization",
+      "interaction": ["read", "search", "create", "update"]
+    },
+    {
+      "resourceType": "HealthcareService",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Schedule",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Slot",
+      "interaction": ["read", "search", "create"]
+    },
+    {
+      "resourceType": "Appointment",
+      "criteria": "Appointment?_compartment=%organization",
+      "interaction": ["read", "search", "create", "update"]
+    },
+    {
+      "resourceType": "MedicationKnowledge",
+      "interaction": ["read", "search"]
+    }
+  ]
+}

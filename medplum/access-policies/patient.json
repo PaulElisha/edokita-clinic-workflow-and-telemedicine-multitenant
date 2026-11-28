@@ -1,0 +1,64 @@
+{
+  "resourceType": "AccessPolicy",
+  "name": "Patient - Self Only",
+  "compartment": { "reference": "%patient" },
+  "resource": [
+    {
+      "resourceType": "Patient",
+      "criteria": "Patient?_id=%patient.id",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Encounter",
+      "criteria": "Encounter?_compartment=%patient",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Observation",
+      "criteria": "Observation?_compartment=%patient",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Condition",
+      "criteria": "Condition?_compartment=%patient",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "ServiceRequest",
+      "criteria": "ServiceRequest?_compartment=%patient",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "DiagnosticReport",
+      "criteria": "DiagnosticReport?_compartment=%patient",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "MedicationRequest",
+      "criteria": "MedicationRequest?_compartment=%patient",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Task",
+      "criteria": "Task?_compartment=%patient",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "HealthcareService",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Schedule",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "Slot",
+      "interaction": ["read", "search", "create"]
+    },
+    {
+      "resourceType": "Appointment",
+      "criteria": "Appointment?_compartment=%patient",
+      "interaction": ["read", "search", "create"]
+    }
+  ]
+}

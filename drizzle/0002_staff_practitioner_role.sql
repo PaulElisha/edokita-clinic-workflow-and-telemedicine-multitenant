@@ -1,0 +1,1 @@
+ALTER TABLE "app_users" ADD COLUMN "medplum_practitioner_role_id" text;

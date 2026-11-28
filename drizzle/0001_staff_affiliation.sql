@@ -1,0 +1,1 @@
+ALTER TABLE "app_users" ADD COLUMN "medplum_membership_id" text;

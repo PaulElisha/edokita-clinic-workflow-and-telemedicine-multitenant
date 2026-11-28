@@ -1,0 +1,17 @@
+{
+  "resourceType": "AccessPolicy",
+  "name": "Practitioner - Unaffiliated",
+  "compartment": { "reference": "%profile" },
+  "resource": [
+    {
+      "resourceType": "Practitioner",
+      "criteria": "Practitioner?_id=%profile.id",
+      "interaction": ["read", "search"]
+    },
+    {
+      "resourceType": "PractitionerRole",
+      "criteria": "PractitionerRole?practitioner=%profile",
+      "interaction": ["read", "search"]
+    }
+  ]
+}
